@@ -1,0 +1,8 @@
+path: /mnt/data/thermal_work/thermal_project_complete/thermal_project/datasets/thermal_yolo_augmented
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: 'breaker'
+  1: 'hotspot'
+  2: 'hotspot and loose connection'

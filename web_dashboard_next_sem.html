@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Thermal Predictive Maintenance Web Dashboard</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:Consolas,monospace}.top{padding:18px 24px;background:#161b22;border-bottom:2px solid #30363d}.title{color:#00fff5;font-size:22px;font-weight:bold}.sub{color:#ff6b35;font-size:12px;margin-top:6px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px}.card{background:#161b22;border:1px solid #30363d;padding:16px;border-radius:8px}.num{font-size:30px;font-weight:bold}.critical{color:#f85149}.warning{color:#f0883e}.normal{color:#3fb950}.cyan{color:#00fff5}.main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 16px 16px}.panel{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #30363d;padding:8px;text-align:left}th{color:#00fff5}input,select,button{background:#0d1117;color:#e6edf3;border:1px solid #30363d;padding:8px;border-radius:4px}button{cursor:pointer;color:#00fff5}.drop{border:2px dashed #30363d;padding:28px;text-align:center;border-radius:8px;margin-top:12px}.small{font-size:12px;color:#8b949e}.bar{height:12px;background:#30363d;border-radius:10px;overflow:hidden}.bar>span{display:block;height:100%;background:#00fff5}
+</style>
+</head>
+<body>
+<div class="top"><div class="title">🔥 AI Thermal Fault Detection - Optional Web Dashboard</div><div class="sub">Batch upload UI mock + analytics summary. Connect with Java/Python backend for production use.</div></div>
+<div class="grid"><div class="card"><div>Total</div><div id="total" class="num cyan">0</div></div><div class="card"><div>Critical</div><div id="critical" class="num critical">0</div></div><div class="card"><div>Warning</div><div id="warning" class="num warning">0</div></div><div class="card"><div>Normal</div><div id="normal" class="num normal">0</div></div></div>
+<div class="main"><div class="panel"><h3>Upload / Batch</h3><label>Panel ID</label><br><input id="panel" value="PANEL-A1"><br><br><input id="files" type="file" multiple accept="image/*"><div class="drop">Select multiple thermal images. In production, these are sent to <b>predict.py</b> / YOLO backend.</div><br><button onclick="simulate()">Simulate Batch Analysis</button></div><div class="panel"><h3>Predictive Maintenance</h3><p id="rec">Upload files to generate risk score, alert text and maintenance priority.</p><div class="bar"><span id="risk" style="width:0%"></span></div><p class="small" id="riskText">Risk: 0%</p></div></div>
+<div class="panel" style="margin:0 16px 16px"><h3>Detection History</h3><table><thead><tr><th>Panel</th><th>File</th><th>Severity</th><th>Fault</th><th>Priority</th><th>Alert</th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+let total=0, critical=0, warning=0, normal=0;
+function simulate(){const files=document.getElementById('files').files; const panel=document.getElementById('panel').value||'UNKNOWN'; const rows=document.getElementById('rows'); for(const f of files){total++; const rnd=Math.random(); let sev=rnd>.72?'CRITICAL':rnd>.42?'WARNING':'NORMAL'; if(sev==='CRITICAL')critical++; else if(sev==='WARNING')warning++; else normal++; const priority=sev==='CRITICAL'?'CRITICAL':sev==='WARNING'?'HIGH':'LOW'; const fault=sev==='NORMAL'?'None':(rnd>.65?'hotspot and loose connection':'hotspot'); const alert=sev==='NORMAL'?'No alert':'Send email/SMS-style alert'; rows.insertAdjacentHTML('afterbegin',`<tr><td>${panel}</td><td>${f.name}</td><td class="${sev.toLowerCase()}">${sev}</td><td>${fault}</td><td>${priority}</td><td>${alert}</td></tr>`);} update();}
+function update(){document.getElementById('total').textContent=total;document.getElementById('critical').textContent=critical;document.getElementById('warning').textContent=warning;document.getElementById('normal').textContent=normal;let risk=total?Math.round(((critical*1+warning*.55)/total)*100):0;document.getElementById('risk').style.width=risk+'%';document.getElementById('riskText').textContent='Risk: '+risk+'%';document.getElementById('rec').textContent=risk>70?'Immediate maintenance required.':risk>40?'Schedule inspection soon.':'Routine monitoring recommended.'}
+</script>
+</body></html>

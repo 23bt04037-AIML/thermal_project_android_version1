@@ -1,0 +1,62 @@
+for backend_api
+
+# 1. Navigate to the backend directory
+cd "d:\DESKTOP\ALL NEW PROJECT\MINOR PROJECT JULY UPDATE\thermal_project_flutter_mobile_full_updated\thermal_project\backend_api"
+
+# 2. Activate the virtual environment
+.\venv\Scripts\activate
+
+# 3. Start the server
+python run_api.py
+
+start xampp
+
+--------------------------------------------------
+for PROJECT Start (Web - Chrome)
+
+# 1. cd "d:\DESKTOP\ALL NEW PROJECT\MINOR PROJECT JULY UPDATE\thermal_project_flutter_mobile_full_updated\thermal_project\mobile_app\thermal_monitor_mobile"
+# 2. D:\Develop\flutter\flutter\bin\flutter.bat run -d chrome
+
+--------------------------------------------------
+for PROJECT Start (Android Studio - Mobile Emulator or Physical Device)
+
+1. Open Android Studio.
+2. Click on "Open" and select the project folder:
+   d:\DESKTOP\ALL NEW PROJECT\MINOR PROJECT JULY UPDATE\thermal_project_flutter_mobile_full_updated\thermal_project\mobile_app\thermal_monitor_mobile
+3. If using an Emulator:
+   - Go to Tools -> Device Manager and start an Android emulator.
+   - The app uses `http://10.0.2.2:8000` by default for Android emulator (no changes needed).
+4. If using a Physical Device:
+   - Enable USB Debugging on your phone and connect it to your PC.
+   - In `lib/config/app_config.dart`, change `10.0.2.2` to your computer's local Wi-Fi IP address (e.g., `192.168.1.xxx:8000`). Ensure your phone and PC are on the same Wi-Fi.
+5. In the top toolbar of Android Studio, select your device from the dropdown.
+6. Click the green "Run" button (Play icon) or press Shift + F10.
+'
+
+
+
+for backend_api
+
+
+
+
+
+
+
+
+# 1. Navigate to the backend directory
+cd "d:\DESKTOP\ALL NEW PROJECT\MINOR PROJECT JULY UPDATE\thermal_project_flutter_mobile_full_updated\thermal_project\backend_api"
+
+# 2. Activate the virtual environment
+.\venv\Scripts\activate
+
+# 3. Start the server
+python run_api.py
+
+start xampp
+for PROJECT Start
+
+# 1.  cd "d:\DESKTOP\ALL NEW PROJECT\MINOR PROJECT JULY UPDATE\thermal_project_flutter_mobile_full_updated\thermal_project\mobile_app\thermal_monitor_mobile"
+
+# 2.  D:\Develop\flutter\flutter\bin\flutter.bat run -d chrome
+

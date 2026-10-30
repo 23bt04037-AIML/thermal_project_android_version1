@@ -1,0 +1,36 @@
+COMPLETE RUN STEPS - MOBILE VERSION
+===================================
+
+1) DATABASE
+mysql -u root -p < thermal_detection.sql
+
+2) BACKEND API
+cd backend_api
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+python run_api.py
+
+3) TEST API
+Open browser:
+http://localhost:8000/docs
+
+4) FLUTTER APP
+cd mobile_app\thermal_monitor_mobile
+flutter pub get
+flutter run
+
+5) REAL PHONE TESTING
+Find laptop IP:
+ipconfig
+
+Run Flutter with:
+flutter run --dart-define=API_BASE_URL=http://YOUR_LAPTOP_IP:8000
+
+6) BUILD APK
+flutter build apk --release
+
+7) YOLO MODEL
+Train on Kaggle and copy best.pt to:
+models\yolo_thermal_best.pt
