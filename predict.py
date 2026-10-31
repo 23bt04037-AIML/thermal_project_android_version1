@@ -180,9 +180,6 @@ def detection_from_boxes(boxes: List[dict], source: str) -> dict:
 def yolo_detect(model_path: str, image_path: str, conf: float = 0.25) -> Optional[Dict[str, Any]]:
     if not model_path or not os.path.exists(model_path):
         return None
-    if os.getenv("DISABLE_YOLO", "").lower() in {"1", "true", "yes"} or os.getenv("RENDER", "").lower() in {"true", "1"}:
-        print("[predict] Skipping PyTorch YOLO on cloud host to preserve 512MB RAM.", file=sys.stderr)
-        return None
     try:
         from ultralytics import YOLO
         model = YOLO(model_path)
@@ -210,7 +207,7 @@ def yolo_detect(model_path: str, image_path: str, conf: float = 0.25) -> Optiona
             })
         return {"boxes": boxes, "det": detection_from_boxes(boxes, "yolo")}
     except Exception as e:
-        print(f"[predict] YOLO detection skipped/failed: {e}", file=sys.stderr)
+        print(f"[predict] YOLO detection error: {e}", file=sys.stderr)
         return None
 
 
@@ -397,29 +394,38 @@ def process_thermal_image(
     features = extract_features(img)
     boxes: List[dict] = []
 
-    # 1) YOLO object-detection model if available.
+    # 1) Primary Model: YOLO object detection (models/yolo_thermal_best.pt)
     yolo_result = yolo_detect(yolo_model_path, image_path, conf)
     if yolo_result is not None:
         boxes = yolo_result["boxes"]
-        det = yolo_result["det"] if boxes else None
+        if boxes:
+            det = yolo_result["det"]
+        else:
+            threshold_det = threshold_detect(features)
+            if threshold_det.get("status") == "FAULT":
+                threshold_det["source"] = "yolo_thermal_threshold"
+                det = threshold_det
+            else:
+                det = {
+                    "status": "NORMAL",
+                    "severity": "NORMAL",
+                    "fault_count": 0,
+                    "primary_fault": "None",
+                    "classes": "None",
+                    "anomaly_score": 0.0,
+                    "source": "yolo",
+                }
     else:
         det = None
 
-    # 2) Existing annotation lookup for old demo images.
+    # 2) Annotation lookup fallback
     if det is None:
         ann_map = load_annotations(annotations_path)
         boxes = ann_map.get(filename, [])
-        det = detection_from_boxes(boxes, "annotation_csv") if boxes else None
+        if boxes:
+            det = detection_from_boxes(boxes, "annotation_csv")
 
-    # 3) Image-level sklearn model.
-    if det is None:
-        det = model_detect(model_path, features)
-        threshold_det = threshold_detect(features)
-        if det is not None and det.get("status") == "NORMAL" and threshold_det.get("status") == "FAULT":
-            threshold_det["source"] = "threshold_override"
-            det = threshold_det
-
-    # 4) Threshold fallback.
+    # 3) Thermal feature threshold fallback
     if det is None:
         det = threshold_detect(features)
 
