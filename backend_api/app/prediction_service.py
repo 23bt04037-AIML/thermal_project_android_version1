@@ -1,6 +1,7 @@
 import sys
 import shutil
 import importlib
+import traceback
 from pathlib import Path
 from typing import Any
 from fastapi import UploadFile, HTTPException
@@ -53,6 +54,8 @@ def run_prediction(image_path: Path, panel_id: str) -> dict[str, Any]:
         except Exception as e:
             if isinstance(e, HTTPException):
                 raise e
-            raise HTTPException(status_code=500, detail=f"Prediction error: {e}")
+            err_msg = f"Prediction error: {e}\n{traceback.format_exc()}"
+            print(f"[predict_service] {err_msg}", file=sys.stderr)
+            raise HTTPException(status_code=500, detail=str(e))
 
     raise HTTPException(status_code=500, detail="predict module is not available")
