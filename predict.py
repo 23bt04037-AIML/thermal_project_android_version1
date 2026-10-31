@@ -180,6 +180,9 @@ def detection_from_boxes(boxes: List[dict], source: str) -> dict:
 def yolo_detect(model_path: str, image_path: str, conf: float = 0.25) -> Optional[Dict[str, Any]]:
     if not model_path or not os.path.exists(model_path):
         return None
+    if os.getenv("DISABLE_YOLO", "").lower() in {"1", "true", "yes"} or os.getenv("RENDER", "").lower() in {"true", "1"}:
+        print("[predict] Skipping PyTorch YOLO on cloud host to preserve 512MB RAM.", file=sys.stderr)
+        return None
     try:
         from ultralytics import YOLO
         model = YOLO(model_path)
