@@ -1,5 +1,6 @@
 import sys
 import shutil
+import importlib
 from pathlib import Path
 from typing import Any
 from fastapi import UploadFile, HTTPException
@@ -27,6 +28,15 @@ async def save_upload(file: UploadFile, panel_id: str) -> Path:
     return out
 
 def run_prediction(image_path: Path, panel_id: str) -> dict[str, Any]:
+    global predict
+    try:
+        if predict is not None:
+            importlib.reload(predict)
+        else:
+            import predict
+    except Exception as e:
+        print(f"[predict_service] Reload error: {e}", file=sys.stderr)
+
     if predict is not None and hasattr(predict, "process_thermal_image"):
         try:
             res = predict.process_thermal_image(
