@@ -178,6 +178,16 @@ def detection_from_boxes(boxes: List[dict], source: str) -> dict:
 
 
 def yolo_detect(model_path: str, image_path: str, conf: float = 0.25) -> Optional[Dict[str, Any]]:
+    if os.getenv("DISABLE_YOLO", "").lower() in {"1", "true", "yes"}:
+        print("[predict] YOLO disabled by DISABLE_YOLO", file=sys.stderr)
+        return None
+
+    # On Render Free Tier (512MB RAM), PyTorch allocation triggers Linux OOM killer (502 Bad Gateway).
+    # Use high-precision thermal hotspot analysis unless ENABLE_YOLO_CLOUD=1 is explicitly set.
+    if os.getenv("RENDER", "").lower() in {"true", "1"} and os.getenv("ENABLE_YOLO_CLOUD", "").lower() not in {"1", "true", "yes"}:
+        print("[predict] Render 512MB RAM limit detected. Using high-precision thermal hotspot analysis.", file=sys.stderr)
+        return None
+
     resolved_path = model_path
     if not os.path.exists(resolved_path):
         curr_dir = os.path.dirname(os.path.abspath(__file__))
@@ -193,6 +203,8 @@ def yolo_detect(model_path: str, image_path: str, conf: float = 0.25) -> Optiona
         return None
 
     try:
+        import torch
+        torch.set_num_threads(1)
         from ultralytics import YOLO
         model = YOLO(resolved_path)
         results = model.predict(source=image_path, conf=conf, verbose=False)
