@@ -371,26 +371,31 @@ def make_heatmap(img: np.ndarray) -> np.ndarray:
     return cv2.addWeighted(img, 0.55, heatmap, 0.45, 0)
 
 
-def main():
-    args = parse_args()
-    if not os.path.exists(args.image):
-        print(json.dumps({"error": f"Image not found: {args.image}"}))
-        sys.exit(1)
+def process_thermal_image(
+    image_path: str,
+    panel_id: str = "UNKNOWN",
+    annotations_path: str = "_annotations.csv",
+    model_path: str = "thermal_model.pkl",
+    yolo_model_path: str = "models/yolo_thermal_best.pt",
+    output_dir: Optional[str] = None,
+    conf: float = 0.25,
+) -> dict:
+    if not os.path.exists(image_path):
+        return {"error": f"Image not found: {image_path}"}
 
-    img = cv2.imread(args.image)
+    img = cv2.imread(image_path)
     if img is None:
-        print(json.dumps({"error": f"Cannot read image: {args.image}"}))
-        sys.exit(1)
+        return {"error": f"Cannot read image: {image_path}"}
 
-    filename = Path(args.image).name.lower()
-    output_dir = args.output_dir or os.path.join(os.getcwd(), "analyzed_images")
-    os.makedirs(output_dir, exist_ok=True)
+    filename = Path(image_path).name.lower()
+    out_dir = output_dir or os.path.join(os.getcwd(), "analyzed_images")
+    os.makedirs(out_dir, exist_ok=True)
 
     features = extract_features(img)
     boxes: List[dict] = []
 
     # 1) YOLO object-detection model if available.
-    yolo_result = yolo_detect(args.yolo_model, args.image, args.conf)
+    yolo_result = yolo_detect(yolo_model_path, image_path, conf)
     if yolo_result is not None:
         boxes = yolo_result["boxes"]
         det = yolo_result["det"] if boxes else None
@@ -399,16 +404,13 @@ def main():
 
     # 2) Existing annotation lookup for old demo images.
     if det is None:
-        ann_map = load_annotations(args.annotations)
+        ann_map = load_annotations(annotations_path)
         boxes = ann_map.get(filename, [])
         det = detection_from_boxes(boxes, "annotation_csv") if boxes else None
 
     # 3) Image-level sklearn model.
     if det is None:
-        det = model_detect(args.model, features)
-        # Conservative safety rule: if the image-level model says NORMAL but raw
-        # thermal features are clearly high, prefer the threshold warning/critical
-        # result. This prevents old weak RF models from hiding obvious hotspots.
+        det = model_detect(model_path, features)
         threshold_det = threshold_detect(features)
         if det is not None and det.get("status") == "NORMAL" and threshold_det.get("status") == "FAULT":
             threshold_det["source"] = "threshold_override"
@@ -417,6 +419,60 @@ def main():
     # 4) Threshold fallback.
     if det is None:
         det = threshold_detect(features)
+
+    if boxes:
+        vis = draw_boxes(img, boxes)
+    elif det["status"] == "FAULT":
+        vis = draw_threshold_box(img, features)
+    else:
+        vis = make_heatmap(img)
+
+    annotated_path = os.path.join(out_dir, "annotated_" + Path(image_path).name)
+    heatmap_path = os.path.join(out_dir, "heatmap_" + Path(image_path).name)
+    cv2.imwrite(annotated_path, vis)
+    cv2.imwrite(heatmap_path, make_heatmap(img))
+
+    det["panel_id"] = panel_id
+    maintenance = predictive_maintenance(det, features, boxes)
+
+    return {
+        "status": det["status"],
+        "severity": det["severity"],
+        "panel_id": panel_id,
+        "filename": Path(image_path).name,
+        "fault_count": det["fault_count"],
+        "primary_fault": det["primary_fault"],
+        "classes": det["classes"],
+        "source": det.get("source", "unknown"),
+        "location_summary": maintenance["location_summary"],
+        "recommendation": maintenance["recommendation"],
+        "maintenance_priority": maintenance["maintenance_priority"],
+        "risk_score": maintenance["risk_score"],
+        "alert_message": maintenance["alert_message"],
+        "boxes": boxes,
+        "max_temp": round(features["max_temperature"], 2),
+        "avg_temp": round(features["avg_temperature"], 2),
+        "std_temp": round(features["std_temperature"], 2),
+        "thermal_gradient": round(features["thermal_gradient"], 2),
+        "hotspot_intensity": round(features["hotspot_intensity"], 2),
+        "anomaly_score": det["anomaly_score"],
+        "annotated_image": annotated_path,
+        "heatmap_image": heatmap_path,
+    }
+
+
+def main():
+    args = parse_args()
+    res = process_thermal_image(
+        image_path=args.image,
+        panel_id=args.panel,
+        annotations_path=args.annotations,
+        model_path=args.model,
+        yolo_model_path=args.yolo_model,
+        output_dir=args.output_dir,
+        conf=args.conf,
+    )
+    print(json.dumps(res))
 
     if boxes:
         vis = draw_boxes(img, boxes)

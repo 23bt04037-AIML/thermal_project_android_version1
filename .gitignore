@@ -1,62 +1,19 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
-
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
-.idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-# Python
+# Python & Virtual Environments
 __pycache__/
 *.py[cod]
+*$py.class
 .venv/
 venv/
 **/venv/
+**/__pycache__/
+.pytest_cache/
 
-# Build and dependency caches
-**/build/
-**/.gradle/
-/target/
+# Databases & Runtime Data (Keep SQL scripts)
+*.db
+*.sqlite3
+!*.sql
 
-# Local configuration and signing credentials
+# Local Configuration & Secrets
 .env
 .env.*
 !.env.example
@@ -66,6 +23,38 @@ venv/
 *.p12
 *.jks
 
-# Runtime-generated uploads and analysis outputs
+# Runtime-Generated Uploads, Heatmaps & Reports
+/analyzed_images/
 /backend_api/uploads/
 /backend_api/generated/
+/backend_api/reports/
+
+# IntelliJ & IDE Configs
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+
+# Flutter / Dart / Android / iOS Build Artifacts
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+**/build/
+**/.gradle/
+/target/
+/coverage/
+/android/app/debug
+/android/app/profile
+/android/app/release
+/ios/Flutter/.last_build_id
+
+# Miscellaneous
+*.log
+*.class
+*.swp
+.DS_Store
+.history

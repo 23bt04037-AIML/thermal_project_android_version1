@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -22,6 +23,32 @@ async def save_upload(file: UploadFile, panel_id: str) -> Path:
 def run_prediction(image_path: Path, panel_id: str) -> dict[str, Any]:
     if not PREDICT_SCRIPT.exists():
         raise HTTPException(status_code=500, detail=f"predict.py not found at {PREDICT_SCRIPT}")
+
+    # 1. Try in-process execution (saves memory & eliminates 502 subprocess overhead on cloud hosts)
+    try:
+        if str(PREDICT_SCRIPT.parent) not in sys.path:
+            sys.path.insert(0, str(PREDICT_SCRIPT.parent))
+        spec = importlib.util.spec_from_file_location("predict_mod", str(PREDICT_SCRIPT))
+        if spec and spec.loader:
+            predict_mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(predict_mod)
+            if hasattr(predict_mod, "process_thermal_image"):
+                res = predict_mod.process_thermal_image(
+                    image_path=str(image_path),
+                    panel_id=panel_id,
+                    annotations_path=str(ANNOTATIONS_CSV),
+                    model_path=str(SKLEARN_MODEL),
+                    yolo_model_path=str(YOLO_MODEL),
+                    output_dir=str(GENERATED_DIR),
+                )
+                if "error" in res:
+                    raise HTTPException(status_code=500, detail=str(res["error"]))
+                return res
+    except Exception as e:
+        if isinstance(e, HTTPException):
+            raise e
+
+    # 2. Subprocess fallback
     cmd = [
         sys.executable, str(PREDICT_SCRIPT),
         "--image", str(image_path),
