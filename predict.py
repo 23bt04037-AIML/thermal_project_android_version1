@@ -223,54 +223,6 @@ def yolo_detect(model_path: str, image_path: str, conf: float = 0.25) -> Optiona
         return None
 
 
-def model_detect(model_path: str, features: dict) -> Optional[dict]:
-    if not model_path or not os.path.exists(model_path):
-        return None
-    try:
-        import joblib
-        bundle = joblib.load(model_path)
-        model = bundle.get("model")
-        scaler = bundle.get("scaler")
-        le = bundle.get("label_encoder")
-        feat_names = bundle.get("features", [
-            "max_temperature", "avg_temperature", "thermal_gradient",
-            "hotspot_intensity", "pixel_variance",
-        ])
-
-        X = np.array([[features.get(f, 0.0) for f in feat_names]])
-        if scaler:
-            X = scaler.transform(X)
-        pred = model.predict(X)[0]
-        proba = model.predict_proba(X)[0] if hasattr(model, "predict_proba") else [0.5]
-        label = le.inverse_transform([pred])[0] if le else str(pred)
-        label_norm = str(label).strip().upper()
-        conf = float(max(proba))
-
-        if label_norm in {"NORMAL", "OK", "NO_FAULT", "NO FAULT"}:
-            status = "NORMAL"
-            severity = "NORMAL"
-            primary = "None"
-            fault_count = 0
-        else:
-            status = "FAULT"
-            severity = "CRITICAL" if "CRITICAL" in label_norm else "WARNING"
-            primary = "Model: " + str(label)
-            fault_count = 1
-
-        return {
-            "status": status,
-            "severity": severity,
-            "fault_count": fault_count,
-            "primary_fault": primary,
-            "classes": str(label),
-            "anomaly_score": round(conf, 3),
-            "source": "sklearn",
-        }
-    except Exception as e:
-        print(f"[predict] Model load/predict failed: {e}", file=sys.stderr)
-        return None
-
-
 def draw_boxes(img: np.ndarray, anns: List[dict]) -> np.ndarray:
     vis = img.copy()
     h, w = vis.shape[:2]
