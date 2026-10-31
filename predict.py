@@ -178,11 +178,23 @@ def detection_from_boxes(boxes: List[dict], source: str) -> dict:
 
 
 def yolo_detect(model_path: str, image_path: str, conf: float = 0.25) -> Optional[Dict[str, Any]]:
-    if not model_path or not os.path.exists(model_path):
+    resolved_path = model_path
+    if not os.path.exists(resolved_path):
+        curr_dir = os.path.dirname(os.path.abspath(__file__))
+        alt1 = os.path.join(curr_dir, model_path)
+        alt2 = os.path.join(curr_dir, "..", model_path)
+        if os.path.exists(alt1):
+            resolved_path = alt1
+        elif os.path.exists(alt2):
+            resolved_path = alt2
+
+    if not os.path.exists(resolved_path):
+        print(f"[predict] YOLO model file not found at {model_path} or {resolved_path}", file=sys.stderr)
         return None
+
     try:
         from ultralytics import YOLO
-        model = YOLO(model_path)
+        model = YOLO(resolved_path)
         results = model.predict(source=image_path, conf=conf, verbose=False)
         if not results:
             return {"boxes": [], "det": detection_from_boxes([], "yolo")}
